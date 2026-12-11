@@ -1,0 +1,12 @@
+
+xwininfo: Window id: 0x25d (the root window) (has no name)
+
+  Root window id: 0x25d (the root window) (has no name)
+  Parent window id: 0x0 (none)
+     3 children:
+     0x800000 (has no name): ()  1x1+0+0  +0+0
+     0x600000 (has no name): ()  1x1+0+0  +0+0
+     0x200005 "thisismade CSEQ-B": ()  1120x960+0+0  +0+0
+        1 child:
+        0x400005 "egui window": ()  1120x960+0+0  +0+0
+
