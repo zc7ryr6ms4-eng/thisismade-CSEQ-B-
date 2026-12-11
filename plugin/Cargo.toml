@@ -1,0 +1,18 @@
+[package]
+name = "thisismade_cseq_b"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "thisismade CSEQ-B – channel strip (mic pre, filters, 4-band EQ, compressor/de-esser, gate/expander, VCA fader)"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+cseq_dsp = { path = "../dsp" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683", features = ["standalone"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+
+[[bin]]
+name = "cseq-b-standalone"
+path = "src/main.rs"

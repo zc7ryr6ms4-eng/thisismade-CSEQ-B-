@@ -1,0 +1,8 @@
+[package]
+name = "cseq_dsp"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Signalverarbeitung des thisismade CSEQ-B (ohne Abhängigkeiten)"
+
+[dependencies]

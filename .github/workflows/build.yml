@@ -1,0 +1,187 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abhängigkeiten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libgl-dev libjack-dev libx11-xcb-dev libxcb1-dev \
+            libxcb-dri2-0-dev libxcb-icccm4-dev libxcursor-dev libxkbcommon-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev xvfb libgl1-mesa-dri mesa-utils
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Signalprüfungen
+        run: cargo test -p cseq_dsp --release
+      - name: Plugin bauen
+        run: cargo xtask bundle thisismade_cseq_b --release
+      - name: Version
+        id: v
+        run: echo "version=$(grep -m1 '^version' plugin/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - name: pluginval (Stufe 5, ohne Fenster)
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip
+          unzip -q pluginval.zip
+          ./pluginval --strictness-level 5 --skip-gui-tests --validate-in-process --output-dir pv-log \
+            --validate "target/bundled/thisismade CSEQ-B.vst3"
+      - name: Fenster-Test und Bildschirmfoto (Xorg mit Software-OpenGL)
+        continue-on-error: true
+        run: |
+          mkdir -p dist
+          sudo apt-get install -y xserver-xorg-core xserver-xorg-video-dummy imagemagick x11-utils xdotool
+          # Nur für dieses Testbild: nih-plug-Kopie ohne sRGB-Anforderung (Software-OpenGL kennt sie nicht)
+          git clone -q https://github.com/robbert-vdh/nih-plug.git /tmp/nih-plug
+          git -C /tmp/nih-plug checkout -q de421011f41a6d10fc8c7a6084e4f4dee0143683
+          sed -i 's/srgb: true/srgb: false/' /tmp/nih-plug/nih_plug_egui/src/editor.rs
+          cargo build --release -p thisismade_cseq_b --bin cseq-b-standalone --target-dir target/shot \
+            --config 'patch."https://github.com/robbert-vdh/nih-plug.git".nih_plug.path="/tmp/nih-plug"' \
+            --config 'patch."https://github.com/robbert-vdh/nih-plug.git".nih_plug_egui.path="/tmp/nih-plug/nih_plug_egui"'
+          sudo Xorg :99 -noreset -nolisten tcp -config "$PWD/packaging/xorg-dummy.conf" -logfile /tmp/xorg.log &
+          sleep 3
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
+          ./target/shot/release/cseq-b-standalone --backend dummy > dist/standalone.log 2>&1 &
+          sleep 12
+          xwininfo -root -tree | tee -a dist/standalone.log || true
+          import -window root dist/screen-full.png
+          convert dist/screen-full.png -crop 1120x960+0+0 +repage dist/thisismade-CSEQ-B.png || true
+          # EQ-Kurve: HF-Punkt (8 kHz, 0 dB) nach links oben ziehen
+          xdotool mousemove 960 770 mousedown 1; sleep 0.5
+          xdotool mousemove 950 760; sleep 0.3; xdotool mousemove 920 730; sleep 0.3; xdotool mousemove 900 710; sleep 0.5
+          xdotool mouseup 1; sleep 1
+          import -window root -crop 1120x960+0+0 +repage dist/test-eqdrag.png
+          # Preset weiterschalten (›) und Liste öffnen
+          xdotool mousemove 603 932 click 1; sleep 1; xdotool click 1; sleep 2
+          import -window root -crop 1120x960+0+0 +repage dist/test-preset.png
+          xdotool mousemove 430 932 click 1; sleep 2
+          import -window root -crop 1120x960+0+0 +repage dist/test-menu.png
+          kill %2 || true
+      - name: Debian-Paket
+        run: |
+          mkdir -p dist
+          bash packaging/build-deb.sh "${{ steps.v.outputs.version }}"
+          sudo apt-get install -y "./dist/thisismade-cseq-b_${{ steps.v.outputs.version }}_amd64.deb"
+          test -f "/usr/lib/vst3/thisismade CSEQ-B.vst3/Contents/x86_64-linux/thisismade CSEQ-B.so"
+          test -f "/usr/lib/clap/thisismade CSEQ-B.clap"
+          ldd "/usr/lib/vst3/thisismade CSEQ-B.vst3/Contents/x86_64-linux/thisismade CSEQ-B.so" | tee ldd.txt
+          ! grep -q "not found" ldd.txt
+          sudo apt-get remove -y thisismade-cseq-b
+          test ! -e "/usr/lib/vst3/thisismade CSEQ-B.vst3"
+      - name: Linux-Zip
+        run: |
+          cd target/bundled
+          zip -qr "../../dist/thisismade-CSEQ-B-${{ steps.v.outputs.version }}-linux-vst3-clap.zip" "thisismade CSEQ-B.vst3" "thisismade CSEQ-B.clap"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  macos:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Plugin bauen (Apple Silicon)
+        run: cargo xtask bundle thisismade_cseq_b --release --target aarch64-apple-darwin
+      - name: Version
+        id: v
+        run: echo "version=$(grep -m1 '^version' plugin/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - name: Installer
+        run: |
+          bash packaging/build-macos.sh "${{ steps.v.outputs.version }}"
+          lipo -info "target/bundled/thisismade CSEQ-B.vst3/Contents/MacOS/thisismade CSEQ-B" | tee arch.txt
+          grep -q "arm64" arch.txt && ! grep -q "x86_64" arch.txt
+          cd target/bundled
+          codesign --force --deep --sign - "thisismade CSEQ-B.vst3" "thisismade CSEQ-B.clap"
+          zip -qry "../../dist/thisismade-CSEQ-B-${{ steps.v.outputs.version }}-macOS-vst3-clap.zip" "thisismade CSEQ-B.vst3" "thisismade CSEQ-B.clap"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.os }}
+          path: dist/*
+
+  collect:
+    if: always() && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Gesamt-Zip (Linux + macOS)
+        run: |
+          V=$(ls out/*_amd64.deb | sed -E 's/.*_([0-9.]+)_amd64.deb/\1/')
+          mkdir -p all/Linux all/macOS
+          (cd all/Linux && unzip -q ../../out/thisismade-CSEQ-B-$V-linux-vst3-clap.zip)
+          (cd all/macOS && unzip -q ../../out/thisismade-CSEQ-B-$V-macOS-vst3-clap.zip)
+          (cd all && zip -qry "../out/thisismade-CSEQ-B-$V-VST3-Linux-macOS.zip" Linux macOS)
+      - name: Auf Zweig builds ablegen
+        run: |
+          cd out
+          git init -q -b builds
+          git add -A
+          git -c user.name=ci -c user.email=ci@invalid commit -qm "Builds ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" builds
+
+  release:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: echo "tag=v$(grep -m1 '^version' plugin/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Gesamt-Zip (Linux + macOS)
+        run: |
+          V=$(ls dist/*_amd64.deb | sed -E 's/.*_([0-9.]+)_amd64.deb/\1/')
+          mkdir -p all/Linux all/macOS
+          (cd all/Linux && unzip -q ../../dist/thisismade-CSEQ-B-$V-linux-vst3-clap.zip)
+          (cd all/macOS && unzip -q ../../dist/thisismade-CSEQ-B-$V-macOS-vst3-clap.zip)
+          (cd all && zip -qry "../dist/thisismade-CSEQ-B-$V-VST3-Linux-macOS.zip" Linux macOS)
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            dist/*.deb
+            dist/*.pkg
+            dist/*.zip
+            data/thisismade-CSEQ-B.png
+          body: |
+            ![thisismade CSEQ-B](https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.v.outputs.tag }}/data/thisismade-CSEQ-B.png)
+
+            **thisismade CSEQ-B ${{ steps.v.outputs.tag }}** – Kanalzug im Stil der B-Series (Mic-Pre, Filter, 4-Band-EQ mit EQ-Kurve, Kompressor/De-Esser, Gate/Expander, VCA-Fader), VST3 + CLAP.
+
+            | System | Datei |
+            |---|---|
+            | Ubuntu / Pop!_OS (GNOME + COSMIC) | `.deb` → `sudo apt install ./thisismade-cseq-b_*_amd64.deb` |
+            | macOS (nur Apple Silicon) | `.pkg` (ad-hoc signiert: beim ersten Öffnen Rechtsklick → Öffnen) |
+            | Beide Systeme ohne Installer | `…-VST3-Linux-macOS.zip` (Ordner Linux/ und macOS/) |
+
+            Details, Tests und bekannte Grenzen: [thisismade CSEQ-B.md](https://github.com/${{ github.repository }}/blob/${{ steps.v.outputs.tag }}/thisismade%20CSEQ-B.md) · Lizenz GPLv3
+          name: thisismade CSEQ-B ${{ steps.v.outputs.tag }}
