@@ -163,7 +163,7 @@ fn text(p: &Painter, pos: Pos2, align: Align2, s: &str, size: f32, color: Color3
 fn dotted_h(p: &Painter, x0: f32, x1: f32, y: f32) {
     let mut x = x0;
     while x < x1 {
-        p.line_segment([Pos2::new(x, y), Pos2::new((x + 1.5).min(x1), y)], Stroke::new(1.0, DOT));
+        p.line_segment([Pos2::new(x, y), Pos2::new((x + 1.5).min(x1), y)], Stroke::new(1.0_f32, DOT));
         x += 4.0;
     }
 }
@@ -235,15 +235,15 @@ fn knob<P: Param>(ui: &mut Ui, setter: &ParamSetter, p: &P, c: Pos2, r: f32, lab
             t <= v + 1e-3
         };
         let d = dir(t);
-        painter.line_segment([c + d * (r - 6.0), c + d * r], Stroke::new(2.0, if on { ORANGE } else { DOT }));
+        painter.line_segment([c + d * (r - 6.0), c + d * r], Stroke::new(2.0_f32, if on { ORANGE } else { DOT }));
     }
     let (fill, edge, pointer) = cap.colors();
     let br = r - 8.0;
     painter.circle_filled(c + Vec2::new(0.0, 1.5), br, SHADOW);
     painter.circle_filled(c, br, fill);
-    painter.circle_stroke(c, br, Stroke::new(1.0, edge));
+    painter.circle_stroke(c, br, Stroke::new(1.0_f32, edge));
     let d = dir(v);
-    painter.line_segment([c + d * (br - 3.0), c + d * (br - 14.0)], Stroke::new(2.5, pointer));
+    painter.line_segment([c + d * (br - 3.0), c + d * (br - 14.0)], Stroke::new(2.5_f32, pointer));
 
     text(painter, Pos2::new(c.x, c.y + r + 8.0), Align2::CENTER_CENTER, label, 10.0, LABEL);
     let value = p.normalized_value_to_string(v, true);
@@ -258,7 +258,7 @@ fn button(ui: &mut Ui, rect: Rect, label: &str, active: bool, id: &str) -> bool 
     let (fill, stroke) = if active { (ORANGE, ORANGE) } else { (KEY, LINE) };
     let cr = CornerRadius::same((rect.height() / 2.0) as u8);
     painter.rect_filled(rect, cr, fill);
-    painter.rect_stroke(rect, cr, Stroke::new(1.0, stroke), StrokeKind::Inside);
+    painter.rect_stroke(rect, cr, Stroke::new(1.0_f32, stroke), StrokeKind::Inside);
     text(painter, rect.center(), Align2::CENTER_CENTER, label, 10.0, TEXT);
     resp.clicked()
 }
@@ -308,11 +308,11 @@ fn draw(ui: &mut Ui, params: &CseqParams, meters: &SharedMeters, setter: &ParamS
     let w = WINDOW_W as f32;
 
     // Rahmenlinien
-    painter.line_segment([Pos2::new(0.0, 60.0), Pos2::new(w, 60.0)], Stroke::new(1.0, LINE));
-    painter.line_segment([Pos2::new(0.0, FIELDS_BOTTOM), Pos2::new(w, FIELDS_BOTTOM)], Stroke::new(1.0, LINE));
-    painter.line_segment([Pos2::new(0.0, BAR_TOP), Pos2::new(w, BAR_TOP)], Stroke::new(1.0, LINE));
+    painter.line_segment([Pos2::new(0.0, 60.0), Pos2::new(w, 60.0)], Stroke::new(1.0_f32, LINE));
+    painter.line_segment([Pos2::new(0.0, FIELDS_BOTTOM), Pos2::new(w, FIELDS_BOTTOM)], Stroke::new(1.0_f32, LINE));
+    painter.line_segment([Pos2::new(0.0, BAR_TOP), Pos2::new(w, BAR_TOP)], Stroke::new(1.0_f32, LINE));
     for x in [170.0, 500.0, 830.0] {
-        painter.line_segment([Pos2::new(x, 60.0), Pos2::new(x, FIELDS_BOTTOM)], Stroke::new(1.0, LINE));
+        painter.line_segment([Pos2::new(x, 60.0), Pos2::new(x, FIELDS_BOTTOM)], Stroke::new(1.0_f32, LINE));
     }
 
     // Kopf
@@ -449,13 +449,13 @@ fn eq_curve(ui: &mut Ui, painter: &Painter, p: &CseqParams, setter: &ParamSetter
     // Raster
     for (f, label) in [(50.0, "50"), (100.0, "100"), (200.0, "200"), (500.0, "500"), (1000.0, "1k"), (2000.0, "2k"), (5000.0, "5k"), (10000.0, "10k")] {
         let x = fx(f);
-        painter.line_segment([Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)], Stroke::new(1.0, GRID));
+        painter.line_segment([Pos2::new(x, rect.min.y), Pos2::new(x, rect.max.y)], Stroke::new(1.0_f32, GRID));
         text(painter, Pos2::new(x, rect.max.y - 8.0), Align2::CENTER_CENTER, label, 9.0, DISPLAY_TEXT);
     }
     for d in [-12.0f32, -6.0, 6.0, 12.0] {
-        painter.line_segment([Pos2::new(rect.min.x, gy(d)), Pos2::new(rect.max.x, gy(d))], Stroke::new(1.0, GRID));
+        painter.line_segment([Pos2::new(rect.min.x, gy(d)), Pos2::new(rect.max.x, gy(d))], Stroke::new(1.0_f32, GRID));
     }
-    painter.line_segment([Pos2::new(rect.min.x, mid), Pos2::new(rect.max.x, mid)], Stroke::new(1.0, GRID_ZERO));
+    painter.line_segment([Pos2::new(rect.min.x, mid), Pos2::new(rect.max.x, mid)], Stroke::new(1.0_f32, GRID_ZERO));
     for (d, label) in [(12.0f32, "+12"), (0.0, "0 dB"), (-12.0, "−12")] {
         text(painter, Pos2::new(rect.max.x - 4.0, gy(d) - 7.0), Align2::RIGHT_CENTER, label, 9.0, DISPLAY_TEXT);
     }
@@ -494,6 +494,8 @@ fn eq_curve(ui: &mut Ui, painter: &Painter, p: &CseqParams, setter: &ParamSetter
         (20.0 * m.max(1e-6).log10()) as f32
     };
     let fill = Color32::from_rgba_unmultiplied(0xFD, 0x69, 0x00, 40);
+    // Kurve und Fläche bleiben innerhalb des Anzeigefelds
+    let clipped = painter.with_clip_rect(rect.shrink(2.0));
     let step = 4.0;
     let n = (width / step) as usize;
     let mut pts = Vec::with_capacity(n + 1);
@@ -504,9 +506,9 @@ fn eq_curve(ui: &mut Ui, painter: &Painter, p: &CseqParams, setter: &ParamSetter
     }
     for w in pts.windows(2) {
         let y = (w[0].y + w[1].y) / 2.0;
-        painter.rect_filled(Rect::from_min_max(Pos2::new(w[0].x, y.min(mid)), Pos2::new(w[1].x, y.max(mid))), CornerRadius::ZERO, fill);
+        clipped.rect_filled(Rect::from_min_max(Pos2::new(w[0].x, y.min(mid)), Pos2::new(w[1].x, y.max(mid))), CornerRadius::ZERO, fill);
     }
-    painter.add(egui::Shape::line(pts, Stroke::new(2.0, if p.bypass.value() { DISPLAY_TEXT } else { ORANGE })));
+    clipped.add(egui::Shape::line(pts, Stroke::new(2.0_f32, if p.bypass.value() { DISPLAY_TEXT } else { ORANGE })));
 
     // Punkte: EQ-Bänder blau (Frequenz + Gain), Filter grau (nur Frequenz)
     let bands: [(&str, &FloatParam, Option<&FloatParam>, f32, f32); 6] = [
@@ -556,11 +558,18 @@ fn eq_curve(ui: &mut Ui, painter: &Painter, p: &CseqParams, setter: &ParamSetter
             setter.set_parameter(target, target.default_plain_value());
             setter.end_set_parameter(target);
         }
-        let (cap, _, _) = if gain.is_some() { Cap::Blue.colors() } else { Cap::Grey.colors() };
-        painter.circle_filled(pos, 5.5, Color32::WHITE);
-        painter.circle_filled(pos, 4.0, cap);
-        let ty = if y > rect.min.y + 24.0 { y - 13.0 } else { y + 14.0 };
-        text(painter, Pos2::new(x, ty), Align2::CENTER_CENTER, name, 9.0, BG);
+        // Filter am Anschlag (aus): nur ein kleiner Ring am Rand, ohne Beschriftung
+        let filter_off = gain.is_none() && (f <= fmin + 0.01 || f >= fmax - 0.5);
+        if filter_off {
+            painter.circle_stroke(pos, 4.0, Stroke::new(1.5_f32, DISPLAY_TEXT));
+        } else {
+            let (cap, _, _) = if gain.is_some() { Cap::Blue.colors() } else { Cap::Grey.colors() };
+            painter.circle_filled(pos, 5.5, Color32::WHITE);
+            painter.circle_filled(pos, 4.0, cap);
+            let ty = if y > rect.min.y + 24.0 { y - 13.0 } else { y + 14.0 };
+            let tx = x.clamp(rect.min.x + 14.0, rect.max.x - 40.0);
+            text(painter, Pos2::new(tx, ty), Align2::CENTER_CENTER, name, 9.0, BG);
+        }
         resp.on_hover_cursor(if gain.is_some() { CursorIcon::Move } else { CursorIcon::ResizeHorizontal });
     }
 }
@@ -635,7 +644,7 @@ fn bottom_bar(ui: &mut Ui, painter: &Painter, params: &CseqParams, setter: &Para
             st.last = Some(snapshot(params));
         }
     }
-    painter.line_segment([Pos2::new(140.0, y + 4.0), Pos2::new(140.0, y + 26.0)], Stroke::new(1.0, LINE));
+    painter.line_segment([Pos2::new(140.0, y + 4.0), Pos2::new(140.0, y + 26.0)], Stroke::new(1.0_f32, LINE));
     for (i, (x, l)) in [(150.0, "A"), (190.0, "B")].iter().enumerate() {
         if button(ui, b(*x, 34.0), l, st.slot == i, l) && st.slot != i {
             let cur = snapshot(params);
@@ -648,7 +657,7 @@ fn bottom_bar(ui: &mut Ui, painter: &Painter, params: &CseqParams, setter: &Para
             st.last = Some(snapshot(params));
         }
     }
-    painter.line_segment([Pos2::new(234.0, y + 4.0), Pos2::new(234.0, y + 26.0)], Stroke::new(1.0, LINE));
+    painter.line_segment([Pos2::new(234.0, y + 4.0), Pos2::new(234.0, y + 26.0)], Stroke::new(1.0_f32, LINE));
 
     let n = PRESETS.len();
     if button(ui, b(244.0, 30.0), "‹", false, "prev") {
@@ -705,12 +714,13 @@ fn preset_menu(ui: &mut Ui, params: &CseqParams, setter: &ParamSetter, st: &mut 
     let ctx = ui.ctx().clone();
     let mut chosen = None;
     let area = egui::Area::new(egui::Id::new("cseq-preset-menu"))
-        .fixed_pos(Pos2::new(282.0, 330.0))
+        .pivot(Align2::LEFT_BOTTOM)
+        .fixed_pos(Pos2::new(282.0, BAR_TOP - 8.0))
         .order(egui::Order::Foreground)
         .show(&ctx, |ui| {
             egui::Frame::NONE
                 .fill(KEY)
-                .stroke(Stroke::new(1.0, LINE))
+                .stroke(Stroke::new(1.0_f32, LINE))
                 .corner_radius(CornerRadius::same(8))
                 .inner_margin(egui::Margin::same(10))
                 .show(ui, |ui| {

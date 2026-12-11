@@ -1,5 +1,7 @@
 # thisismade CSEQ-B
 
+![thisismade CSEQ-B](data/thisismade-CSEQ-B.png)
+
 Kanalzug (Mic-Pre, Filter, 4-Band-EQ mit EQ-Kurve, Kompressor/De-Esser, Gate/Expander, VCA-Fader) im Stil der
 B-Series-Konsole aus England – VST3 und CLAP für Linux (Ubuntu/Pop!_OS, GNOME und COSMIC) und macOS (Apple Silicon),
 geschrieben in Rust.

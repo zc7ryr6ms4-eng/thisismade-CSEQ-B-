@@ -8,6 +8,7 @@ Knopffarben des Vorbilds und einer EQ-Kurve.
 - Lizenz: **GPLv3** (die VST3-Anbindung von nih-plug steht unter GPLv3, deshalb gilt sie für das ganze Plugin)
 - Der Name **thisismade CSEQ-B** gilt für dieses Plugin durchgehend
 - Grundlage: Gerüst, Paketbau und Tests des thisismade CSEQ-G
+- Vorschaubild: `data/thisismade-CSEQ-B.png` (echtes Bildschirmfoto der Testfassung, Preset „VOCAL · Pop Lead Upfront")
 
 ## Lieferumfang
 
@@ -114,7 +115,21 @@ cargo xtask bundle thisismade_cseq_b --release   # → target/bundled/
 
 ## Tests
 
-@@TESTS@@
+GitHub Actions bei jedem Push:
+- Linux (Ubuntu 24.04): **45 Signalprüfungen** bestanden, **pluginval Stufe 5** (ohne Fenstertest) fehlerfrei,
+  Debian-Paket gebaut, installiert (keine fehlende Bibliothek) und rückstandsfrei entfernt
+- Fenster: Testfassung (Standalone) unter Xorg geöffnet, Bildschirmfotos; HF-Punkt in der EQ-Kurve mit der Maus gezogen
+  (Frequenz und Gain folgen), Preset weitergeschaltet und Presetliste geöffnet – funktioniert. Dafür wurde nur in der
+  Testfassung die sRGB-Anforderung abgeschaltet, weil Software-OpenGL sie nicht kennt
+- macOS (macos-15, Apple Silicon): gebaut, ad-hoc signiert, `.pkg` und `.zip` erzeugt; Architektur arm64 geprüft
+
+45 Signalprüfungen (`dsp/tests/signal.rs`), u. a.: neutral und Bypass bitgenau, NaN/Inf, HPF und LPF −3 dB bei fc und
+12 dB/Okt., Bandverstärkung in der Mitte (±0,01 dB) bei 44,1–192 kHz, konstante Güte, Kuhschwanz ohne Gegenwelle,
+Kompressor-Kennlinie, eingeschwungener Regelkreis für 2:1, 4:1 und 10:1 (±0,01 dB), Stabilität der Rückkopplung bei allen
+Abtastraten und Oversampling-Stufen, Messung am Sinus, Release-Stufen, AUTO-Release, Attack, DS reagiert nur auf Höhen,
+S/C LISTEN, Mix, Stereo-Kopplung, externer Sidechain, Gate-Range, Hysterese, Haltezeit, Expander 1:2, Routing, Width,
+Phase, Mic-Pre (Kleinsignal unverändert, Obertöne, Tiefen sättigen früher, sauber bei +20 dB und ausgeschaltet),
+Fader (linear bis 0 dB, Sättigung darüber, ungerade Obertöne), Output-Trim, Mono, Oversampling-Latenz und Frequenzgang.
 
 ## Bekannte Grenzen
 
